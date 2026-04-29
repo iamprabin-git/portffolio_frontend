@@ -8,6 +8,10 @@ import { formatSupabaseError } from "@/server/supabase-errors";
 import { tryGetSupabaseAdmin } from "@/server/supabase-admin";
 
 type SitePayload = Omit<SiteContent, "inquiries">;
+let hasLoggedBackendReadFailure = false;
+type ReadSiteContentOptions = {
+  skipBackend?: boolean;
+};
 
 function getBackendApiBase(): string | null {
   const value = process.env.BACKEND_API_URL?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim();
@@ -68,9 +72,10 @@ function rowToInquiry(row: {
   };
 }
 
-export async function readSiteContent(): Promise<SiteContent> {
+async function readSiteContentInternal(options: ReadSiteContentOptions = {}): Promise<SiteContent> {
+  const { skipBackend = false } = options;
   const backendBase = getBackendApiBase();
-  if (backendBase) {
+  if (!skipBackend && backendBase) {
     try {
       const [siteData, inquiries] = await Promise.all([
         fetchBackendJson<Partial<SitePayload>>("/api/content"),
@@ -81,9 +86,17 @@ export async function readSiteContent(): Promise<SiteContent> {
         inquiries: Array.isArray(inquiries) ? inquiries : [],
       };
     } catch (error) {
-      console.error("[readSiteContent] backend:", error);
+      if (!hasLoggedBackendReadFailure) {
+        hasLoggedBackendReadFailure = true;
+        console.warn(
+          `[readSiteContent] backend unavailable (${backendBase}), falling back to Supabase/local.`,
+          error,
+        );
+      }
     }
   }
+
+  hasLoggedBackendReadFailure = false;
 
   const sb = tryGetSupabaseAdmin();
   if (sb) {
@@ -131,6 +144,42 @@ export async function readSiteContent(): Promise<SiteContent> {
 
   const local = await readLocalSiteDocument();
   return local ? { ...local, inquiries: [] } : defaultSiteContent;
+}
+
+export async function readSiteContent(): Promise<SiteContent> {
+  return readSiteContentInternal();
+}
+
+export async function readPublicSiteContent(): Promise<SiteContent> {
+  const backendBase = getBackendApiBase();
+  if (backendBase) {
+    try {
+      const [publicPayload, contactDetails, socialLinks] = await Promise.all([
+        fetchBackendJson<Partial<SitePayload>>("/api/home"),
+        fetchBackendJson<Pick<SiteContent["profile"], "email" | "phone" | "location">>("/api/contact-details"),
+        fetchBackendJson<SiteContent["socialLinks"]>("/api/social-links"),
+      ]);
+
+      const mergedPayload = {
+        ...publicPayload,
+        profile: {
+          ...(publicPayload.profile ?? {}),
+          email: contactDetails?.email ?? "",
+          phone: contactDetails?.phone ?? "",
+          location: contactDetails?.location ?? "",
+        },
+        socialLinks: Array.isArray(socialLinks) ? socialLinks : [],
+      } as Partial<SitePayload>;
+      return {
+        ...mergeSiteDocument(mergedPayload),
+        inquiries: [],
+      };
+    } catch (error) {
+      console.warn(`[readPublicSiteContent] backend unavailable (${backendBase}), using fallback.`, error);
+    }
+  }
+
+  return readSiteContentInternal({ skipBackend: true });
 }
 
 export async function writeSiteContent(content: SiteContent): Promise<void> {

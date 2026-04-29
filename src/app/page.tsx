@@ -3,7 +3,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import ReviewForm from "@/components/reviews/ReviewForm";
-import { readSiteContent } from "@/server/data-store";
+import { readPublicSiteContent } from "@/server/data-store";
 import { isValidImageSrc } from "@/lib/is-valid-image-url";
 import { isExternalHttpHref, isValidHref } from "@/lib/is-valid-url";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ export default async function Homepage() {
   // Error handling for the data fetch to prevent 500 errors
   let content;
   try {
-    content = await readSiteContent();
+    content = await readPublicSiteContent();
   } catch (error) {
     console.error("Failed to load site content:", error);
     return <div className="flex h-screen items-center justify-center">Maintenance in progress. Please check back soon.</div>;
@@ -20,7 +20,13 @@ export default async function Homepage() {
 
   const { profile, projects, blogs, experiences, skills, services, sponsors, reviews } = content;
   const heroSrc = isValidImageSrc(profile.heroImageUrl) ? profile.heroImageUrl.trim() : null;
-  const aboutCopy = profile.aboutText?.trim() || profile.bio;
+  const aboutImageSrc = isValidImageSrc(profile.aboutImageUrl)
+    ? profile.aboutImageUrl.trim()
+    : (profile.aboutImages ?? []).find((src) => isValidImageSrc(src))?.trim() ?? null;
+  const aboutFull = profile.aboutText?.trim() || profile.bio;
+  const aboutHalfLen = Math.max(0, Math.ceil(aboutFull.length / 2));
+  const aboutPreview =
+    aboutFull.length <= aboutHalfLen ? aboutFull : `${aboutFull.slice(0, aboutHalfLen).trimEnd()}…`;
   const approvedReviews = reviews.filter((review) => review.approved).slice(0, 6);
 
   return (
@@ -92,26 +98,54 @@ export default async function Homepage() {
         <div className="grid gap-12 lg:grid-cols-[1fr_1.5fr] lg:gap-16">
           <div className="min-w-0">
             <h2 className="text-2xl font-black uppercase tracking-tighter text-foreground sm:text-3xl md:text-5xl">About</h2>
+            {aboutImageSrc ? (
+              <div className="relative mx-auto mb-4 mt-4 aspect-[4/3] w-full max-w-[200px] overflow-hidden rounded-xl border sm:max-w-[240px] lg:hidden">
+                <Image
+                  src={aboutImageSrc}
+                  alt={`${profile.name} about`}
+                  fill
+                  className="object-cover"
+                  sizes="240px"
+                />
+              </div>
+            ) : null}
             <div className="spark-paragraph mt-4 sm:mt-6">
               <div className="spark-paragraph-stars" aria-hidden />
               <div className="spark-paragraph-current" aria-hidden />
-              <p className="relative z-[1] text-base leading-relaxed text-muted-foreground sm:text-lg">{aboutCopy}</p>
+              <p className="relative z-[1] text-sm leading-relaxed text-muted-foreground sm:text-base">{aboutPreview}</p>
             </div>
+            <Link
+              href="/about"
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-6")}
+            >
+              Read more
+            </Link>
           </div>
 
           <div className="min-w-0">
+            {aboutImageSrc ? (
+              <div className="relative mx-auto mb-5 hidden aspect-[4/3] w-full max-w-[200px] overflow-hidden rounded-xl border sm:max-w-[240px] lg:mx-0 lg:mb-6 lg:block">
+                <Image
+                  src={aboutImageSrc}
+                  alt=""
+                  fill
+                  className="object-cover"
+                  sizes="240px"
+                />
+              </div>
+            ) : null}
             <h3 className="text-lg font-bold text-primary sm:text-xl">Professional journey</h3>
             <div className="mt-6 space-y-10 border-l-2 border-primary/20 pl-6 sm:mt-8 sm:space-y-12 sm:border-border sm:pl-8 dark:border-border">
               {experiences.map((exp) => (
                 <div key={exp.id} className="relative">
                   <div className="absolute -left-[31px] top-1 h-4 w-4 rounded-full border-4 border-background bg-primary sm:-left-[41px] sm:h-5 sm:w-5" />
                   <span className="text-xs font-black uppercase tracking-widest text-muted-foreground">{exp.year}</span>
-                  <h4 className="mt-1 text-xl font-bold">{exp.title}</h4>
+                  <h4 className="mt-1 break-words text-xl font-bold">{exp.title}</h4>
                   <p className="font-medium text-primary/90">{exp.company}</p>
                   <div className="spark-paragraph mt-3">
                     <div className="spark-paragraph-stars" aria-hidden />
                     <div className="spark-paragraph-current" aria-hidden />
-                    <p className="relative z-[1] text-muted-foreground">{exp.description}</p>
+                    <p className="relative z-[1] break-words text-muted-foreground">{exp.description}</p>
                   </div>
                 </div>
               ))}
@@ -142,6 +176,11 @@ export default async function Homepage() {
               );
             })}
           </div>
+          <div className="mt-8 flex justify-center">
+            <Link href="/about" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+              Read more
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -159,6 +198,11 @@ export default async function Homepage() {
                 </CardContent>
               </Card>
             ))}
+          </div>
+          <div className="mt-8 flex justify-center">
+            <Link href="/about" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+              Read more
+            </Link>
           </div>
         </section>
       ) : null}
@@ -204,6 +248,11 @@ export default async function Homepage() {
             </Card>
           ))}
         </div>
+        <div className="mt-8 flex justify-center">
+          <Link href="/portfolio" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+            Read more
+          </Link>
+        </div>
       </section>
 
       {blogs.length > 0 ? (
@@ -222,6 +271,11 @@ export default async function Homepage() {
               </Card>
             ))}
           </div>
+          <div className="mt-8 flex justify-center">
+            <Link href="/blog" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+              Read more
+            </Link>
+          </div>
         </section>
       ) : null}
 
@@ -239,9 +293,9 @@ export default async function Homepage() {
                       <Image
                         src={sp.logoUrl!.trim()}
                         alt={sp.name}
-                        width={160}
-                        height={56}
-                        className="h-10 w-auto max-w-[160px] object-contain"
+                        width={320}
+                        height={112}
+                        className="h-20 w-auto max-w-[320px] object-contain"
                       />
                     ) : (
                       <span className="text-sm font-semibold text-foreground">{sp.name}</span>
@@ -312,6 +366,11 @@ export default async function Homepage() {
               Your review will be published after admin approval.
             </p>
             <ReviewForm />
+          </div>
+          <div className="mt-8 flex justify-center">
+            <Link href="/contact" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+              Read more
+            </Link>
           </div>
         </div>
       </section>

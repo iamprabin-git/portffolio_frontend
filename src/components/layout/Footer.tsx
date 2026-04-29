@@ -15,7 +15,7 @@ export default function Footer({ profile, socialLinks }: FooterProps) {
 
   return (
     <footer className="border-t border-border bg-muted/40">
-      <div className="mx-auto max-w-6xl px-6 py-12">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
         <div className="grid gap-10 md:grid-cols-3">
           <div>
             <p className="text-lg font-semibold uppercase tracking-wider text-primary">Portfolio</p>
@@ -37,7 +37,7 @@ export default function Footer({ profile, socialLinks }: FooterProps) {
                   className="h-10 w-10 rounded-md object-cover"
                 />
               ) : null}
-              <p className="text-2xl font-bold text-foreground">{profile.name}</p>
+              <p className="break-words text-2xl font-bold text-foreground">{profile.name}</p>
             </div>
             <p className="mt-1 text-base text-muted-foreground">{profile.title}</p>
           </div>
@@ -46,7 +46,7 @@ export default function Footer({ profile, socialLinks }: FooterProps) {
             <ul className="mt-3 space-y-2 text-base text-muted-foreground">
               {profile.email ? (
                 <li>
-                  <a href={`mailto:${profile.email}`} className="hover:text-primary">
+                  <a href={`mailto:${profile.email}`} className="break-words hover:text-primary">
                     {profile.email}
                   </a>
                 </li>
@@ -76,9 +76,9 @@ export default function Footer({ profile, socialLinks }: FooterProps) {
             </ul>
             {socialLinks.length > 0 ? (
               <div className="mt-4 flex flex-wrap gap-2">
-                {socialLinks.filter((link) => isExternalHttpHref(link.url)).map((link) => (
+                {socialLinks.filter((link) => isExternalHttpHref(link.url)).map((link, index) => (
                   <a
-                    key={`${link.label}-${link.url}`}
+                    key={`${link.label}-${link.url}-${index}`}
                     href={link.url.trim()}
                     target="_blank"
                     rel="noopener noreferrer"

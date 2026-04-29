@@ -11,6 +11,8 @@ export const defaultSiteContent: SiteContent = {
     logoUrl: "",
     iconUrl: "",
     heroImageUrl: "",
+    aboutImageUrl: "",
+    aboutImages: [],
     aboutText:
       "Hello! I'm a passionate developer and designer with a focus on modern, user-friendly experiences. My goal is to bridge design and functionality, bringing digital visions to life through responsive development and compelling visuals.",
     cvUrl: "",
@@ -38,6 +40,7 @@ export const defaultSiteContent: SiteContent = {
       content: "Write your full blog content here from admin panel.",
       publishedAt: "2026-04-01",
       coverImageUrl: "",
+      images: [],
     },
   ],
   experiences: [

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { defaultSiteContent } from "@/lib/default-content";
-import type { Project, SiteContent, SkillItem } from "@/lib/types";
+import type { BlogPost, Project, SiteContent, SkillItem } from "@/lib/types";
 
 function asArray<T>(value: unknown, fallback: T[]): T[] {
   return Array.isArray(value) ? value : fallback;
@@ -25,6 +25,28 @@ function normalizeSkills(skills: SkillItem[]): SkillItem[] {
   });
 }
 
+function normalizeBlogs(blogs: BlogPost[]): BlogPost[] {
+  return blogs.map((b) => ({
+    ...b,
+    title: b.title ?? "",
+    excerpt: b.excerpt ?? "",
+    content: b.content ?? "",
+    publishedAt: b.publishedAt ?? "",
+    coverImageUrl: b.coverImageUrl ?? "",
+    images: Array.isArray(b.images) ? b.images.filter((url) => typeof url === "string") : [],
+  }));
+}
+
+function normalizeProfile(profile: SiteContent["profile"]): SiteContent["profile"] {
+  return {
+    ...profile,
+    aboutImageUrl: profile.aboutImageUrl ?? "",
+    aboutImages: Array.isArray(profile.aboutImages)
+      ? profile.aboutImages.filter((url) => typeof url === "string")
+      : [],
+  };
+}
+
 /** Merge stored JSON (Postgres / file) with defaults so older payloads stay valid. */
 export function mergeSiteDocument(
   raw: Partial<Omit<SiteContent, "inquiries">> | undefined,
@@ -34,10 +56,10 @@ export function mergeSiteDocument(
   );
 
   return {
-    profile: { ...defaultSiteContent.profile, ...raw?.profile },
+    profile: normalizeProfile({ ...defaultSiteContent.profile, ...raw?.profile }),
     socialLinks: asArray(raw?.socialLinks, defaultSiteContent.socialLinks),
     projects,
-    blogs: asArray(raw?.blogs, defaultSiteContent.blogs),
+    blogs: normalizeBlogs(asArray(raw?.blogs, defaultSiteContent.blogs)),
     experiences: asArray(raw?.experiences, defaultSiteContent.experiences),
     skills: normalizeSkills(asArray(raw?.skills, defaultSiteContent.skills)),
     services: asArray(raw?.services, defaultSiteContent.services),

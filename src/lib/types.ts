@@ -19,6 +19,7 @@ export type BlogPost = {
   content: string;
   publishedAt: string;
   coverImageUrl?: string;
+  images?: string[];
 };
 
 export type Inquiry = {
@@ -49,6 +50,10 @@ export type Profile = {
   logoUrl?: string;
   iconUrl?: string;
   heroImageUrl?: string;
+  /** Primary image for About section cards/pages. */
+  aboutImageUrl?: string;
+  /** Additional gallery images shown in About section/page. */
+  aboutImages?: string[];
   /** Longer “About me” copy (hero uses `bio` for short tagline). */
   aboutText?: string;
   /** PDF or file URL for “Download CV”. */

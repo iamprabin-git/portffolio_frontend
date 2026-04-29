@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { FiBookOpen, FiBriefcase, FiInfo, FiLayers, FiMail, FiTrendingUp } from "react-icons/fi";
 import { AdminImageField } from "@/components/admin/AdminImageField";
+import { AdminMultiImagePicker } from "@/components/admin/AdminMultiImagePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,7 +19,9 @@ const nativeSelectClass = cn(
 
 type PanelSection =
   | "personal"
-  | "contact-social"
+  | "about"
+  | "contact"
+  | "social"
   | "projects"
   | "blogs"
   | "experiences"
@@ -29,6 +32,13 @@ type PanelSection =
   | "reviews"
   | "inquiries";
 type EditableContent = Omit<SiteContent, "inquiries">;
+
+function parseImageList(value: string | undefined): string[] {
+  return (value ?? "")
+    .split(/\r?\n|,/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
 
 type EditViewProps = {
   activeSection: PanelSection;
@@ -98,18 +108,30 @@ export default function EditView({
         name: content.profile.name,
         title: content.profile.title,
         bio: content.profile.bio,
-        aboutText: content.profile.aboutText || "",
         cvUrl: content.profile.cvUrl || "",
         whatsappUrl: content.profile.whatsappUrl || "",
       });
       return;
     }
-    if (activeSection === "contact-social") {
-      const currentSocial = content.socialLinks[selectedSocialIndex] || { label: "", url: "" };
+    if (activeSection === "about") {
+      reset({
+        aboutImageUrl: content.profile.aboutImageUrl || "",
+        aboutImages: (content.profile.aboutImages ?? []).join("\n"),
+        aboutText: content.profile.aboutText || "",
+      });
+      return;
+    }
+    if (activeSection === "contact") {
       reset({
         email: content.profile.email,
         phone: content.profile.phone,
         location: content.profile.location,
+      });
+      return;
+    }
+    if (activeSection === "social") {
+      const currentSocial = content.socialLinks[selectedSocialIndex] || { label: "", url: "" };
+      reset({
         socialLabel: currentSocial.label,
         socialUrl: currentSocial.url,
       });
@@ -134,6 +156,7 @@ export default function EditView({
         content: blog?.content || "",
         publishedAt: blog?.publishedAt || "",
         coverImageUrl: blog?.coverImageUrl || "",
+        images: (blog?.images ?? []).join("\n"),
       });
       return;
     }
@@ -246,7 +269,6 @@ export default function EditView({
           name: data.name || "",
           title: data.title || "",
           bio: data.bio || "",
-          aboutText: data.aboutText || "",
           cvUrl: data.cvUrl || "",
           whatsappUrl: data.whatsappUrl || "",
         },
@@ -255,7 +277,35 @@ export default function EditView({
       return;
     }
 
-    if (activeSection === "contact-social") {
+    if (activeSection === "about") {
+      setContent({
+        ...content,
+        profile: {
+          ...content.profile,
+          aboutImageUrl: data.aboutImageUrl || "",
+          aboutImages: parseImageList(data.aboutImages),
+          aboutText: data.aboutText || "",
+        },
+      });
+      setLoading(false);
+      return;
+    }
+
+    if (activeSection === "contact") {
+      setContent({
+        ...content,
+        profile: {
+          ...content.profile,
+          email: data.email || "",
+          phone: data.phone || "",
+          location: data.location || "",
+        },
+      });
+      setLoading(false);
+      return;
+    }
+
+    if (activeSection === "social") {
       const nextSocial = [...content.socialLinks];
       if (nextSocial[selectedSocialIndex]) {
         nextSocial[selectedSocialIndex] = {
@@ -266,12 +316,6 @@ export default function EditView({
       }
       setContent({
         ...content,
-        profile: {
-          ...content.profile,
-          email: data.email || "",
-          phone: data.phone || "",
-          location: data.location || "",
-        },
         socialLinks: nextSocial,
       });
       setLoading(false);
@@ -305,6 +349,7 @@ export default function EditView({
           content: data.content || "",
           publishedAt: data.publishedAt || "",
           coverImageUrl: data.coverImageUrl || "",
+          images: parseImageList(data.images),
         };
       }
       setContent({ ...content, blogs: next });
@@ -456,6 +501,21 @@ export default function EditView({
           watch={watch}
           allowManualUrl={false}
         />
+        <AdminImageField
+          name="aboutImageUrl"
+          label="About primary image"
+          register={register}
+          setValue={setValue}
+          watch={watch}
+          allowManualUrl={false}
+        />
+        <AdminMultiImagePicker
+          name="aboutImages"
+          label="About gallery images"
+          register={register}
+          setValue={setValue}
+          watch={watch}
+        />
         <Input
           {...register("name", { required: "Name is required" })}
           placeholder="Full name"
@@ -463,7 +523,6 @@ export default function EditView({
         {errors.name ? <p className="text-xs text-destructive">{errors.name.message}</p> : null}
         <Input {...register("title")} placeholder="Professional title" />
         <Textarea {...register("bio")} rows={3} placeholder="Hero tagline (short)" />
-        <Textarea {...register("aboutText")} rows={5} placeholder="About me (longer section)" />
         <Input {...register("cvUrl")} placeholder="CV file URL (PDF)" />
         <Input {...register("whatsappUrl")} placeholder="WhatsApp link (https://wa.me/...)" />
         <Button disabled={loading} type="submit" className="w-full sm:w-auto">
@@ -473,11 +532,56 @@ export default function EditView({
     );
   }
 
-  if (activeSection === "contact-social") {
+  if (activeSection === "about") {
     return (
       <form onSubmit={handleSubmit(onSubmit)} className="mx-auto max-w-3xl space-y-3">
         <h2 className="mb-3 inline-flex items-center gap-2 text-lg font-semibold">
-          <FiMail /> Edit Contact & Social Links
+          <FiInfo /> Edit About Section
+        </h2>
+        <AdminImageField
+          name="aboutImageUrl"
+          label="About primary image"
+          register={register}
+          setValue={setValue}
+          watch={watch}
+          allowManualUrl={false}
+        />
+        <AdminMultiImagePicker
+          name="aboutImages"
+          label="About gallery images"
+          register={register}
+          setValue={setValue}
+          watch={watch}
+        />
+        <Textarea {...register("aboutText")} rows={6} placeholder="About me (longer section)" />
+        <Button disabled={loading} type="submit" className="w-full sm:w-auto">
+          {loading ? "Updating..." : "Update"}
+        </Button>
+      </form>
+    );
+  }
+
+  if (activeSection === "contact") {
+    return (
+      <form onSubmit={handleSubmit(onSubmit)} className="mx-auto max-w-3xl space-y-3">
+        <h2 className="mb-3 inline-flex items-center gap-2 text-lg font-semibold">
+          <FiMail /> Edit Contact Details
+        </h2>
+        <Input {...register("email")} placeholder="Email" />
+        <Input {...register("phone")} placeholder="Phone" />
+        <Input {...register("location")} placeholder="Location" />
+        <Button disabled={loading} type="submit" className="w-full sm:w-auto">
+          {loading ? "Updating..." : "Update"}
+        </Button>
+      </form>
+    );
+  }
+
+  if (activeSection === "social") {
+    return (
+      <form onSubmit={handleSubmit(onSubmit)} className="mx-auto max-w-3xl space-y-3">
+        <h2 className="mb-3 inline-flex items-center gap-2 text-lg font-semibold">
+          <FiMail /> Edit Social Links
         </h2>
         <select
           className={nativeSelectClass}
@@ -490,9 +594,6 @@ export default function EditView({
             </option>
           ))}
         </select>
-        <Input {...register("email")} placeholder="Email" />
-        <Input {...register("phone")} placeholder="Phone" />
-        <Input {...register("location")} placeholder="Location" />
         {content.socialLinks[selectedSocialIndex] ? (
           <>
             <Input {...register("socialLabel")} placeholder="Social label" />
@@ -683,6 +784,13 @@ export default function EditView({
             <AdminImageField
               name="coverImageUrl"
               label="Cover image"
+              register={register}
+              setValue={setValue}
+              watch={watch}
+            />
+            <AdminMultiImagePicker
+              name="images"
+              label="Additional Images"
               register={register}
               setValue={setValue}
               watch={watch}

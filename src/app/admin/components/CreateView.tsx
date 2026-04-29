@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { Plus } from "lucide-react";
 import { FiBookOpen, FiBriefcase, FiLayers, FiMail, FiTrendingUp } from "react-icons/fi";
 import { AdminImageField } from "@/components/admin/AdminImageField";
+import { AdminMultiImagePicker } from "@/components/admin/AdminMultiImagePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +14,9 @@ import { SiteContent } from "@/lib/types";
 
 type PanelSection =
   | "personal"
-  | "contact-social"
+  | "about"
+  | "contact"
+  | "social"
   | "projects"
   | "blogs"
   | "experiences"
@@ -24,6 +27,13 @@ type PanelSection =
   | "reviews"
   | "inquiries";
 type EditableContent = Omit<SiteContent, "inquiries">;
+
+function parseImageList(value: string | undefined): string[] {
+  return (value ?? "")
+    .split(/\r?\n|,/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
 
 type CreateViewProps = {
   activeSection: PanelSection;
@@ -78,6 +88,7 @@ export default function CreateView({ activeSection, content, setContent, onCreat
             content: form.content || "",
             publishedAt: form.publishedAt || new Date().toISOString().slice(0, 10),
             coverImageUrl: form.coverImageUrl || "",
+            images: parseImageList(form.images),
           },
         ],
       });
@@ -87,7 +98,7 @@ export default function CreateView({ activeSection, content, setContent, onCreat
       return;
     }
 
-    if (activeSection === "contact-social") {
+    if (activeSection === "social") {
       setContent({
         ...content,
         socialLinks: [...content.socialLinks, { label: form.label || "", url: form.url || "" }],
@@ -209,7 +220,7 @@ export default function CreateView({ activeSection, content, setContent, onCreat
   const showCreateSubmit = [
     "projects",
     "blogs",
-    "contact-social",
+    "social",
     "experiences",
     "skills",
     "services",
@@ -291,6 +302,13 @@ export default function CreateView({ activeSection, content, setContent, onCreat
             <Label className="mb-1 block">Cover Image URL</Label>
             <Input {...register("coverImageUrl")} placeholder="https://..." />
           </div>
+          <AdminMultiImagePicker
+            name="images"
+            label="Additional Images"
+            register={register}
+            setValue={setValue}
+            watch={watch}
+          />
         </>
       ) : null}
 
@@ -393,7 +411,7 @@ export default function CreateView({ activeSection, content, setContent, onCreat
         </>
       ) : null}
 
-      {activeSection === "contact-social" ? (
+      {activeSection === "social" ? (
         <>
           <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary" aria-hidden>

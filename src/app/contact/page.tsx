@@ -3,14 +3,23 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import ContactForm from "@/app/contact/ContactForm";
 import { getSocialIcon } from "@/lib/social-icon";
 import { isExternalHttpHref } from "@/lib/is-valid-url";
-import { readSiteContent } from "@/server/data-store";
+import { readPublicSiteContent } from "@/server/data-store";
 
 export default async function ContactPage() {
-  const content = await readSiteContent();
+  let content;
+  try {
+    content = await readPublicSiteContent();
+  } catch {
+    return (
+      <main className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6">
+        <p className="text-muted-foreground">We couldn&apos;t load this page right now. Please try again shortly.</p>
+      </main>
+    );
+  }
   const socialLinks = content.socialLinks.filter((item) => isExternalHttpHref(item.url));
 
   return (
-    <main className="mx-auto grid max-w-4xl gap-5 px-6 py-10 md:grid-cols-[1.2fr_0.8fr]">
+    <main className="mx-auto grid max-w-4xl gap-6 px-4 py-10 sm:px-6 md:grid-cols-[1.2fr_0.8fr] md:gap-8">
       <Card className="h-fit">
         <CardHeader>
           <CardTitle className="text-2xl">Contact</CardTitle>
@@ -28,9 +37,9 @@ export default async function ContactPage() {
         </CardHeader>
         <CardContent className="space-y-2">
           {socialLinks.length > 0 ? (
-            socialLinks.map((item) => (
+            socialLinks.map((item, index) => (
               <Link
-                key={`${item.label}-${item.url}`}
+                key={`${item.label}-${item.url}-${index}`}
                 href={item.url.trim()}
                 target="_blank"
                 rel="noopener noreferrer"

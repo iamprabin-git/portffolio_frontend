@@ -52,7 +52,7 @@ export default function Header({ profile }: HeaderProps) {
               className="h-8 w-8 shrink-0 rounded-lg object-cover"
             />
           ) : null}
-          <span className="line-clamp-2 max-w-[14rem] text-[28px] font-semibold leading-snug text-slate-700 dark:text-slate-200 sm:max-w-none sm:text-[32px]">
+          <span className="line-clamp-2 max-w-[min(100%,14rem)] text-xl font-semibold leading-snug text-slate-700 dark:text-slate-200 sm:max-w-none sm:text-[28px] md:text-[32px]">
             {profile.name}
           </span>
         </Link>

@@ -1,15 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import { FiAward, FiBookOpen, FiBriefcase, FiInfo, FiLayers, FiMail, FiMessageCircle, FiTrendingUp } from "react-icons/fi";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { isValidImageSrc } from "@/lib/is-valid-image-url";
 import { SiteContent } from "@/lib/types";
 
 type PanelSection =
   | "personal"
-  | "contact-social"
+  | "about"
+  | "contact"
+  | "social"
   | "projects"
   | "blogs"
   | "experiences"
@@ -112,7 +116,6 @@ export default function ShowView({
             <TableRow><TableCell className="font-medium">Name</TableCell><TableCell>{content.profile.name}</TableCell></TableRow>
             <TableRow><TableCell className="font-medium">Title</TableCell><TableCell>{content.profile.title}</TableCell></TableRow>
             <TableRow><TableCell className="font-medium">Bio</TableCell><TableCell>{content.profile.bio}</TableCell></TableRow>
-            <TableRow><TableCell className="font-medium">About</TableCell><TableCell>{content.profile.aboutText || "—"}</TableCell></TableRow>
             <TableRow><TableCell className="font-medium">CV URL</TableCell><TableCell>{content.profile.cvUrl || "—"}</TableCell></TableRow>
             <TableRow><TableCell className="font-medium">WhatsApp</TableCell><TableCell>{content.profile.whatsappUrl || "—"}</TableCell></TableRow>
           </TableBody>
@@ -124,11 +127,74 @@ export default function ShowView({
     );
   }
 
-  if (activeSection === "contact-social") {
+  if (activeSection === "about") {
+    const aboutImages = [content.profile.aboutImageUrl, ...(content.profile.aboutImages ?? [])].filter((src) =>
+      isValidImageSrc(src),
+    );
+
+    return (
+      <div className="space-y-3 rounded-xl border p-4">
+        <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
+          <FiInfo /> About section
+        </h2>
+        <Table className="rounded-lg border text-sm">
+          <TableBody>
+            <TableRow><TableCell className="font-medium">About text</TableCell><TableCell>{content.profile.aboutText || "—"}</TableCell></TableRow>
+            <TableRow><TableCell className="font-medium">Images</TableCell><TableCell>{aboutImages.length}</TableCell></TableRow>
+          </TableBody>
+        </Table>
+        <div className="space-y-2 rounded-lg border p-3">
+          <p className="text-sm font-medium">About media preview</p>
+          {aboutImages.length > 0 ? (
+            <div className="grid gap-2 sm:grid-cols-3">
+              {aboutImages.map((src, index) => (
+                <div key={`${src}-${index}`} className="relative aspect-[4/3] overflow-hidden rounded-md border">
+                  <Image
+                    src={src.trim()}
+                    alt={`About preview ${index + 1}`}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 640px) 100vw, 33vw"
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">No about images added yet.</p>
+          )}
+        </div>
+        <Button type="button" variant="outline" size="sm" onClick={() => setAdminView("edit")}>
+          Edit
+        </Button>
+      </div>
+    );
+  }
+
+  if (activeSection === "contact") {
+    return (
+      <div className="space-y-3 rounded-xl border p-4">
+        <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
+          <FiMail /> Contact details
+        </h2>
+        <Table className="rounded-lg border text-sm">
+          <TableBody>
+            <TableRow><TableCell className="font-medium">Email</TableCell><TableCell>{content.profile.email || "—"}</TableCell></TableRow>
+            <TableRow><TableCell className="font-medium">Phone</TableCell><TableCell>{content.profile.phone || "—"}</TableCell></TableRow>
+            <TableRow><TableCell className="font-medium">Location</TableCell><TableCell>{content.profile.location || "—"}</TableCell></TableRow>
+          </TableBody>
+        </Table>
+        <Button type="button" variant="outline" size="sm" onClick={() => setAdminView("edit")}>
+          Edit
+        </Button>
+      </div>
+    );
+  }
+
+  if (activeSection === "social") {
     return (
       <div className="space-y-3">
         <h2 className="inline-flex items-center gap-2 text-lg font-semibold">
-          <FiMail /> Contact & Social
+          <FiMail /> Social links
         </h2>
         <Table className="rounded-lg border text-sm">
           <TableHeader className="text-muted-foreground">
@@ -463,6 +529,7 @@ export default function ShowView({
             <TableRow>
               <TableHead className="px-3 py-2">Title</TableHead>
               <TableHead className="px-3 py-2">Published</TableHead>
+              <TableHead className="px-3 py-2">Images</TableHead>
               <TableHead className="px-3 py-2">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -471,6 +538,7 @@ export default function ShowView({
               <TableRow key={blog.id}>
                 <TableCell className="px-3 py-2">{blog.title}</TableCell>
                 <TableCell className="px-3 py-2">{blog.publishedAt}</TableCell>
+                <TableCell className="px-3 py-2">{blog.images?.length ?? 0}</TableCell>
                 <TableCell className="px-3 py-2">
                   <div className="flex flex-wrap gap-2">
                     <Button

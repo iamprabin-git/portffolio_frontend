@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Menu, Plus, X } from "lucide-react";
 import {
@@ -29,7 +29,9 @@ import { cn } from "@/lib/utils";
 type EditableContent = Omit<SiteContent, "inquiries">;
 type PanelSection =
   | "personal"
-  | "contact-social"
+  | "about"
+  | "contact"
+  | "social"
   | "projects"
   | "blogs"
   | "experiences"
@@ -43,7 +45,9 @@ type AdminView = "list" | "create" | "edit";
 
 const SECTION_LABELS: Record<PanelSection, string> = {
   personal: "Personal details",
-  "contact-social": "Contact & social",
+  about: "About section",
+  contact: "Contact details",
+  social: "Social links",
   projects: "Projects",
   blogs: "Blogs",
   experiences: "Experience",
@@ -58,7 +62,7 @@ const SECTION_LABELS: Record<PanelSection, string> = {
 const SUPPORTS_PLUS: PanelSection[] = [
   "projects",
   "blogs",
-  "contact-social",
+  "social",
   "experiences",
   "skills",
   "services",
@@ -88,6 +92,8 @@ export default function AdminPage() {
   const [selectedCrmRecordIndex, setSelectedCrmRecordIndex] = useState(0);
   const [selectedReviewIndex, setSelectedReviewIndex] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const lastSponsorsSnapshotRef = useRef<string | null>(null);
+  const sponsorAutosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     document.body.classList.add("admin-layout");
@@ -131,6 +137,49 @@ export default function AdminPage() {
 
     void loadData();
   }, []);
+
+  useEffect(() => {
+    if (!content) return;
+
+    const nextSnapshot = JSON.stringify(content.sponsors ?? []);
+    if (lastSponsorsSnapshotRef.current == null) {
+      lastSponsorsSnapshotRef.current = nextSnapshot;
+      return;
+    }
+
+    if (nextSnapshot === lastSponsorsSnapshotRef.current) {
+      return;
+    }
+
+    const shouldAutosaveSponsors = activeSection === "sponsors";
+    lastSponsorsSnapshotRef.current = nextSnapshot;
+
+    if (!shouldAutosaveSponsors) {
+      return;
+    }
+
+    if (sponsorAutosaveTimerRef.current) {
+      clearTimeout(sponsorAutosaveTimerRef.current);
+    }
+
+    sponsorAutosaveTimerRef.current = setTimeout(() => {
+      void (async () => {
+        const response = await fetch("/api/admin/content", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(content),
+        });
+        setStatus(response.ok ? "Sponsors auto-saved." : "Sponsor auto-save failed.");
+      })();
+    }, 500);
+
+    return () => {
+      if (sponsorAutosaveTimerRef.current) {
+        clearTimeout(sponsorAutosaveTimerRef.current);
+        sponsorAutosaveTimerRef.current = null;
+      }
+    };
+  }, [activeSection, adminView, content]);
 
   async function saveContent() {
     if (!content) return;
@@ -241,7 +290,9 @@ export default function AdminPage() {
             >
               <div className="flex flex-col gap-1 md:block md:space-y-1">
               {navItem("personal", <FiInfo />, "Dashboard")}
-              {navItem("contact-social", <FiMail />, "Contact & social")}
+              {navItem("about", <FiInfo />, "About section")}
+              {navItem("contact", <FiMail />, "Contact details")}
+              {navItem("social", <FiMail />, "Social links")}
               {navItem("projects", <FiBriefcase />, "Projects")}
               {navItem("blogs", <FiBookOpen />, "Blogs")}
               {navItem("experiences", <FiBriefcase />, "Experience")}
@@ -318,6 +369,19 @@ export default function AdminPage() {
                   <CardDescription className="text-emerald-100">Total</CardDescription>
                   <CardTitle className="flex items-end justify-between text-2xl">
                     Records <span className="text-3xl tabular-nums">{totalItems}</span>
+                  </CardTitle>
+                </CardHeader>
+              </Card>
+              <Card className="border-0 bg-violet-600 text-white shadow sm:col-span-2 xl:col-span-4">
+                <CardHeader className="pb-2">
+                  <CardDescription className="text-violet-100">About quick preview</CardDescription>
+                  <CardTitle className="flex flex-wrap items-center justify-between gap-3 text-xl">
+                    <span className="line-clamp-1">
+                      {content.profile.aboutText?.trim() ? content.profile.aboutText : "No about description added yet."}
+                    </span>
+                    <span className="text-sm font-semibold uppercase tracking-wide text-violet-100">
+                      Images: {(content.profile.aboutImages?.length ?? 0) + (content.profile.aboutImageUrl ? 1 : 0)}
+                    </span>
                   </CardTitle>
                 </CardHeader>
               </Card>

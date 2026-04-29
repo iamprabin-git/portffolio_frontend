@@ -4,10 +4,19 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { isExternalHttpHref, isValidHref } from "@/lib/is-valid-url";
 import { isValidImageSrc } from "@/lib/is-valid-image-url";
 import { cn } from "@/lib/utils";
-import { readSiteContent } from "@/server/data-store";
+import { readPublicSiteContent } from "@/server/data-store";
 
 export default async function PortfolioPage() {
-  const content = await readSiteContent();
+  let content;
+  try {
+    content = await readPublicSiteContent();
+  } catch {
+    return (
+      <main className="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6">
+        <p className="text-muted-foreground">We couldn&apos;t load this page right now. Please try again shortly.</p>
+      </main>
+    );
+  }
   const { projects } = content;
 
   return (
@@ -36,8 +45,8 @@ export default async function PortfolioPage() {
               )}
             </div>
             <CardHeader>
-              <CardTitle>{project.title}</CardTitle>
-              <CardDescription>{project.description}</CardDescription>
+              <CardTitle className="break-words">{project.title}</CardTitle>
+              <CardDescription className="break-words">{project.description}</CardDescription>
             </CardHeader>
             <CardContent>
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">{project.techStack}</p>
